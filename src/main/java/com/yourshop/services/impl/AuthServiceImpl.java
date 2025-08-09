@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -62,8 +61,9 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
         org.springframework.security.core.userdetails.User springUser = new org.springframework.security.core.userdetails.User(user.getEmail(), user.getPassword(),
                 user.getRoles().stream().map(r -> new org.springframework.security.core.authority.SimpleGrantedAuthority(r.getName())).toList());
-        String token = jwtTokenProvider.generateToken(springUser, new HashMap<>());
-        return new AuthResponse(token);
+        String access = jwtTokenProvider.generateAccessToken(springUser, new HashMap<>());
+        String refresh = jwtTokenProvider.generateRefreshToken(springUser);
+        return new AuthResponse(access, refresh, "Bearer");
     }
 
     @Override
@@ -72,8 +72,9 @@ public class AuthServiceImpl implements AuthService {
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
         SecurityContextHolder.getContext().setAuthentication(authentication);
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-        String token = jwtTokenProvider.generateToken(userDetails, new HashMap<>());
-        return new AuthResponse(token);
+        String access = jwtTokenProvider.generateAccessToken(userDetails, new HashMap<>());
+        String refresh = jwtTokenProvider.generateRefreshToken(userDetails);
+        return new AuthResponse(access, refresh, "Bearer");
     }
 
     @Override

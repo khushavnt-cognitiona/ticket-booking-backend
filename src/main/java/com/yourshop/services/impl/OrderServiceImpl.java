@@ -49,6 +49,12 @@ public class OrderServiceImpl implements OrderService {
         User user = currentUser();
         Cart cart = cartRepository.findByUser(user).orElseThrow(() -> new BadRequestException("Cart is empty"));
         if (cart.getItems().isEmpty()) throw new BadRequestException("Cart is empty");
+        // validate stock
+        for (CartItem ci : cart.getItems()) {
+            if (ci.getQuantity() > ci.getProduct().getStockQuantity()) {
+                throw new BadRequestException("Insufficient stock for product " + ci.getProduct().getName());
+            }
+        }
         Order order = Order.builder()
                 .orderNumber(UUID.randomUUID().toString())
                 .user(user)
@@ -64,8 +70,12 @@ public class OrderServiceImpl implements OrderService {
                     .priceAtPurchase(ci.getPriceSnapshot())
                     .build();
             order.getItems().add(oi);
+            // decrement stock
+            Product p = ci.getProduct();
+            p.setStockQuantity(p.getStockQuantity() - ci.getQuantity());
         }
         order = orderRepository.save(order);
+        // cleanup cart
         cart.getItems().clear();
         cartRepository.save(cart);
         return orderMapper.toResponse(order);
